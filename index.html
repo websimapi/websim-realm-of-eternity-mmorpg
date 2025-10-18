@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Realm of Eternity - MMORPG</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Arial', sans-serif;
+      background: #1a1a1a;
+      color: #fff;
+      overflow: hidden;
+    }
+    
+    #game-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      position: relative;
+    }
+    
+    #game-canvas {
+      border: 2px solid #8b4513;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    
+    .ui-panel {
+      position: absolute;
+      background: rgba(20, 20, 20, 0.9);
+      border: 2px solid #8b4513;
+      border-radius: 8px;
+      padding: 12px;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+    
+    .ui-panel.visible {
+      display: block;
+    }
+    
+    #player-stats {
+      top: 10px;
+      left: 10px;
+      min-width: 200px;
+      display: block;
+    }
+    
+    #hotbar {
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 4px;
+      padding: 8px;
+      display: block;
+    }
+    
+    .hotbar-slot {
+      width: 48px;
+      height: 48px;
+      background: rgba(40, 40, 40, 0.8);
+      border: 2px solid #666;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      margin: 0 2px;
+    }
+    
+    .hotbar-slot:hover {
+      border-color: #ffd700;
+    }
+    
+    .hotbar-slot.on-cooldown::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(0, 0, 0, 0.7);
+      height: var(--cooldown-percent, 0%);
+    }
+    
+    .skill-key {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 10px;
+      color: #888;
+    }
+    
+    #chat-box {
+      bottom: 80px;
+      left: 10px;
+      width: 350px;
+      max-height: 200px;
+      display: block;
+    }
+    
+    #chat-messages {
+      height: 150px;
+      overflow-y: auto;
+      margin-bottom: 8px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    
+    .chat-message {
+      margin: 2px 0;
+      padding: 2px 4px;
+      border-radius: 2px;
+    }
+    
+    .chat-message.system {
+      color: #ffd700;
+    }
+    
+    .chat-message.player {
+      color: #4fc3f7;
+    }
+    
+    #chat-input {
+      width: 100%;
+      padding: 6px;
+      background: rgba(40, 40, 40, 0.9);
+      border: 1px solid #666;
+      color: #fff;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    
+    .stat-bar {
+      margin: 8px 0;
+    }
+    
+    .stat-label {
+      font-size: 12px;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    
+    .bar-container {
+      width: 100%;
+      height: 20px;
+      background: rgba(40, 40, 40, 0.8);
+      border: 1px solid #666;
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+    
+    .bar-fill {
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+    
+    .bar-fill.hp {
+      background: linear-gradient(90deg, #c41e3a 0%, #e74c3c 100%);
+    }
+    
+    .bar-fill.mp {
+      background: linear-gradient(90deg, #2980b9 0%, #3498db 100%);
+    }
+    
+    .bar-fill.exp {
+      background: linear-gradient(90deg, #f39c12 0%, #f1c40f 100%);
+    }
+    
+    .bar-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+      font-weight: bold;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+    }
+    
+    #character-info {
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #666;
+    }
+    
+    #inventory-panel {
+      top: 10px;
+      right: 10px;
+      width: 300px;
+    }
+    
+    .inventory-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      margin-top: 8px;
+    }
+    
+    .inventory-slot {
+      aspect-ratio: 1;
+      background: rgba(40, 40, 40, 0.8);
+      border: 2px solid #666;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      font-size: 10px;
+    }
+    
+    .inventory-slot:hover {
+      border-color: #ffd700;
+    }
+    
+    .item-count {
+      position: absolute;
+      bottom: 2px;
+      right: 4px;
+      font-size: 10px;
+      color: #fff;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+    }
+    
+    #loading-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #1a1a1a;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    
+    #loading-screen.hidden {
+      display: none;
+    }
+    
+    .loading-text {
+      font-size: 24px;
+      margin-bottom: 20px;
+      color: #ffd700;
+    }
+    
+    .loading-bar {
+      width: 300px;
+      height: 30px;
+      background: rgba(40, 40, 40, 0.8);
+      border: 2px solid #8b4513;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    
+    .loading-progress {
+      height: 100%;
+      background: linear-gradient(90deg, #f39c12 0%, #f1c40f 100%);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    
+    .character-select {
+      display: flex;
+      gap: 20px;
+      margin-top: 30px;
+    }
+    
+    .class-option {
+      padding: 20px;
+      background: rgba(40, 40, 40, 0.9);
+      border: 2px solid #666;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      min-width: 150px;
+      transition: all 0.3s ease;
+    }
+    
+    .class-option:hover {
+      border-color: #ffd700;
+      transform: translateY(-5px);
+    }
+    
+    .class-option.selected {
+      border-color: #ffd700;
+      background: rgba(255, 215, 0, 0.2);
+    }
+    
+    .class-name {
+      font-size: 20px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: #ffd700;
+    }
+    
+    .class-desc {
+      font-size: 12px;
+      color: #ccc;
+    }
+    
+    #name-input {
+      margin-top: 20px;
+      padding: 12px;
+      background: rgba(40, 40, 40, 0.9);
+      border: 2px solid #666;
+      border-radius: 5px;
+      color: #fff;
+      font-size: 16px;
+      text-align: center;
+      min-width: 300px;
+    }
+    
+    #start-button {
+      margin-top: 20px;
+      padding: 12px 40px;
+      background: linear-gradient(135deg, #8b4513 0%, #a0522d 100%);
+      border: 2px solid #ffd700;
+      border-radius: 5px;
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    #start-button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+    }
+    
+    .player-nametag {
+      position: absolute;
+      font-size: 10px;
+      white-space: nowrap;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+      pointer-events: none;
+    }
+    
+    .damage-number {
+      position: absolute;
+      font-weight: bold;
+      font-size: 14px;
+      animation: float-up 1s ease-out forwards;
+      pointer-events: none;
+      text-shadow: 2px 2px 3px rgba(0, 0, 0, 0.8);
+    }
+    
+    @keyframes float-up {
+      0% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-50px) scale(1.2);
+        opacity: 0;
+      }
+    }
+    
+    #controls-help {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(20, 20, 20, 0.9);
+      border: 2px solid #8b4513;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 11px;
+      max-width: 200px;
+    }
+    
+    .control-row {
+      margin: 4px 0;
+      display: flex;
+      justify-content: space-between;
+    }
+    
+    .control-key {
+      color: #ffd700;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading-screen">
+    <div class="loading-text">Realm of Eternity</div>
+    <div id="character-creation" style="display: none;">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <h2 style="color: #ffd700;">Choose Your Class</h2>
+      </div>
+      <div class="character-select">
+        <div class="class-option" data-class="warrior">
+          <div class="class-name">⚔️ Warrior</div>
+          <div class="class-desc">Strong melee fighter with high vitality</div>
+        </div>
+        <div class="class-option" data-class="mage">
+          <div class="class-name">🔮 Mage</div>
+          <div class="class-desc">Powerful spellcaster with devastating magic</div>
+        </div>
+        <div class="class-option" data-class="ranger">
+          <div class="class-name">🏹 Ranger</div>
+          <div class="class-desc">Swift archer with high mobility</div>
+        </div>
+        <div class="class-option" data-class="cleric">
+          <div class="class-name">✨ Cleric</div>
+          <div class="class-desc">Holy healer who supports allies</div>
+        </div>
+      </div>
+      <input type="text" id="name-input" placeholder="Enter your character name" maxlength="16">
+      <div style="text-align: center;">
+        <button id="start-button">Begin Adventure</button>
+      </div>
+    </div>
+    <div class="loading-bar" id="initial-loading">
+      <div class="loading-progress"></div>
+    </div>
+  </div>
+
+  <div id="game-container">
+    <canvas id="game-canvas" width="960" height="640"></canvas>
+    
+    <div id="player-stats" class="ui-panel">
+      <div id="character-info">Level 1 Warrior</div>
+      <div class="stat-bar">
+        <div class="stat-label">
+          <span>HP</span>
+          <span id="hp-text">100/100</span>
+        </div>
+        <div class="bar-container">
+          <div class="bar-fill hp" id="hp-bar" style="width: 100%"></div>
+          <div class="bar-text" id="hp-bar-text">100/100</div>
+        </div>
+      </div>
+      <div class="stat-bar">
+        <div class="stat-label">
+          <span>MP</span>
+          <span id="mp-text">50/50</span>
+        </div>
+        <div class="bar-container">
+          <div class="bar-fill mp" id="mp-bar" style="width: 100%"></div>
+          <div class="bar-text" id="mp-bar-text">50/50</div>
+        </div>
+      </div>
+      <div class="stat-bar">
+        <div class="stat-label">
+          <span>EXP</span>
+          <span id="exp-text">0/100</span>
+        </div>
+        <div class="bar-container">
+          <div class="bar-fill exp" id="exp-bar" style="width: 0%"></div>
+          <div class="bar-text" id="exp-bar-text">0/100</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="hotbar" class="ui-panel">
+      <div class="hotbar-slot" data-slot="0"><span class="skill-key">1</span></div>
+      <div class="hotbar-slot" data-slot="1"><span class="skill-key">2</span></div>
+      <div class="hotbar-slot" data-slot="2"><span class="skill-key">3</span></div>
+      <div class="hotbar-slot" data-slot="3"><span class="skill-key">4</span></div>
+      <div class="hotbar-slot" data-slot="4"><span class="skill-key">5</span></div>
+      <div class="hotbar-slot" data-slot="5"><span class="skill-key">6</span></div>
+      <div class="hotbar-slot" data-slot="6"><span class="skill-key">7</span></div>
+      <div class="hotbar-slot" data-slot="7"><span class="skill-key">8</span></div>
+    </div>
+
+    <div id="chat-box" class="ui-panel">
+      <div id="chat-messages"></div>
+      <input type="text" id="chat-input" placeholder="Press Enter to chat...">
+    </div>
+
+    <div id="inventory-panel" class="ui-panel">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <span style="font-weight: bold;">Inventory</span>
+        <span id="gold-display" style="color: #ffd700;">💰 0 Gold</span>
+      </div>
+      <div class="inventory-grid" id="inventory-grid">
+        <!-- Generated dynamically -->
+      </div>
+    </div>
+
+    <div id="controls-help">
+      <div style="font-weight: bold; margin-bottom: 8px; color: #ffd700;">Controls</div>
+      <div class="control-row"><span class="control-key">WASD</span><span>Move</span></div>
+      <div class="control-row"><span class="control-key">1-8</span><span>Use Skill</span></div>
+      <div class="control-row"><span class="control-key">I</span><span>Inventory</span></div>
+      <div class="control-row"><span class="control-key">Enter</span><span>Chat</span></div>
+      <div class="control-row"><span class="control-key">Click</span><span>Attack</span></div>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+

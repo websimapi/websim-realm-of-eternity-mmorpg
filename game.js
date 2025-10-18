@@ -593,8 +593,10 @@ function updateUI() {
       const skill = SKILLS[slot.id];
       const hotbarSlot = document.querySelector(`[data-slot="${i}"]`);
       if (skill && hotbarSlot) {
-        hotbarSlot.textContent = skill.emoji;
-        hotbarSlot.querySelector('.skill-key').textContent = (i + 1);
+        const emojiElem = hotbarSlot.querySelector('.skill-emoji');
+        if (emojiElem) {
+          emojiElem.textContent = skill.emoji;
+        }
         
         // Cooldown overlay
         const now = Date.now();
@@ -833,4 +835,3 @@ async function init() {
 }
 
 init();
-
